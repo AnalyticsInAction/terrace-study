@@ -1,0 +1,1 @@
+const data={"status":"Blender v11.0 · Starting point for the two-hour study","scenes":[["Blender v11.0 · Lawn chair","baseline"],["Blender v11.0 · Fire lit","baseline-lit"]],"notes":["The original concept is the only visual target. The camera and measured dimensions are locked. Select Post to inspect the oversized black footing."]}

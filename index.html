@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Terrace · Design review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#11191a;color:#f7f2e8;font:16px/1.45 system-ui,sans-serif;padding:clamp(12px,3vw,45px);max-width:1860px;margin:auto}
+header,nav,.row,figcaption,footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+small{color:#dbac71;letter-spacing:.16em;font-size:12px}h1{font:normal clamp(32px,4vw,56px) Georgia,serif;margin:9px 0 12px}
+button,select,a{font:inherit;color:#c7e2da}button,select{background:#1d2a2d;border:1px solid #425658;border-radius:9px;padding:11px 13px;cursor:pointer}button[aria-pressed=true]{background:#c2e5d8;color:#142120}nav{margin:15px 0}
+.row{justify-content:flex-start}p{margin:10px 0;color:#c3cbc6;max-width:76ch}main{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+figure{margin:0;min-width:0;background:#1b292c;border-radius:10px;overflow:hidden}figcaption{padding:12px 14px;font-weight:600}figcaption a{font-size:14px;font-weight:400}figure:first-child a{color:#efbe86}
+.view{display:block;overflow:hidden;position:relative;aspect-ratio:1760/894}.view img{position:absolute;left:0;top:0;width:100%;height:auto}footer{margin-top:20px;padding-top:13px;border-top:1px solid #405252}
+#slider{display:none;align-items:center;gap:10px}input{flex:1;min-width:48px;accent-color:#fbd497}
+.wipe{display:block;position:relative}.wipe figure+figure{position:absolute;inset:0;clip-path:inset(0 0 0 var(--d))}.wipe figcaption{display:none}.wipe:after{content:"";width:2px;background:#f6d391;position:absolute;left:var(--d);top:0;bottom:0;pointer-events:none}
+@media(max-width:760px){main{grid-template-columns:1fr}button,select{font-size:14px;padding:11px 10px}.row{gap:6px}nav{gap:8px}figcaption{padding:9px 11px;font-size:15px}p{font-size:14px}select{max-width:100%}#slider{font-size:13px}}
+</style>
+<small>ARCHITECTURE &nbsp; / &nbsp; DESIGN REVIEW</small>
+<header><h1>Covered terrace</h1><button onclick="location.reload()">Refresh</button></header>
+<div id="status"></div>
+<nav><div class="row" id="crops"></div><div class="row"><select id="scene" aria-label="Blender version and chair position"></select><button id="sw" aria-pressed="false">Slider</button></div></nav>
+<main id="pair" style="--d:50%"><figure><figcaption>Image Reference<a href="reference.webp">Open image</a></figcaption><a href="reference.webp" class="view"><img src="reference.webp" alt="Original concept"></a></figure>
+<figure><figcaption><span id="label"></span><a id="open">Open image</a></figcaption><a id="view" class="view"><img id="render" alt="Blender render"></a></figure></main>
+<div id="slider">Reference<input type="range" min="0" max="100" value="50" aria-label="Image split" id="amount"><span id="version"></span></div>
+<p id="note"></p>
+<div id="details"></div>
+<footer><small>BLENDER &nbsp; / &nbsp; STILL STUDY</small><span>Tap an image to inspect it at full size.</span></footer>
+<script src="data.js"></script>
+<script>
+const el=id=>document.getElementById(id), sel=el('scene')
+const areas={'Full':[0,0,1760,894],'Post':[170,345,290,545],'Dining':[180,460,610,434],'Lounge':[710,510,805,374],'Braai':[1090,240,565,565],'Canopy':[80,36,1590,420]}
+let active='Full'
+el('status').textContent=data.status
+for(const t of data.notes){const p=document.createElement('p');p.textContent=t;el('details').append(p)}
+data.scenes.forEach(([name,file])=>sel.add(new Option(name,file)))
+function update(){
+ const [x,y,w,h]=areas[active]
+ const url=sel.value+'.webp'
+ el('render').src=el('open').href=el('view').href=url
+ el('label').textContent=sel.selectedOptions[0].text
+ el('version').textContent=sel.selectedOptions[0].text.split(' · ')[0]
+ el('note').textContent=sel.value.endsWith('-lit')?'The chair is parked near the sliding door to leave the cooking area clear.':'Comparison layout only. The lawn chair overlaps the cooking area, so the fire is off.'
+ for(const v of document.querySelectorAll('.view')){
+  v.style.aspectRatio=w+'/'+h;let i=v.firstElementChild;i.style.width=176000/w+'%';i.style.left=-100*x/w+'%';i.style.top=-100*y/h+'%'
+ }
+ for(let b of el('crops').children)b.setAttribute('aria-pressed',b.textContent===active)
+ el('pair').style.maxWidth=active==='Post'?'740px':'';el('pair').style.margin='auto'
+}
+Object.keys(areas).forEach(k=>{let b=document.createElement('button');b.textContent=k;b.onclick=()=>{active=k;update()};el('crops').append(b)})
+sel.onchange=update
+el('sw').onclick=()=>{let on=el('pair').classList.toggle('wipe');el('slider').style.display=on?'flex':'none';el('sw').setAttribute('aria-pressed',on)}
+el('amount').oninput=e=>el('pair').style.setProperty('--d',e.target.value+'%')
+update()
+</script></html>
