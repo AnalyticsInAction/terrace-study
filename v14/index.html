@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Covered terrace · Furniture study</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:2000px;padding:clamp(10px,2vw,36px);background:#10191a;color:#fff6e7;font:16px/1.45 system-ui,sans-serif}
+header,nav,figcaption,footer,.line{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+a{color:#a9dacb;text-underline-offset:.25em}header a,footer a{font-size:14px}
+small{color:#eeb675;font-size:12px;letter-spacing:.16em}
+h1{font:normal clamp(29px,3vw,46px) Georgia,serif;margin:8px 0 14px}
+nav,.line{justify-content:flex-start;margin:10px 0}
+button,select{border:1px solid #455b5c;background:#1e2d30;border-radius:9px;color:#eeeae0;min-height:44px;cursor:pointer;font:inherit;padding:7px 13px}
+button[aria-pressed=true]{background:#b9dfd3;color:#142322;border-color:#b9dfd3}
+nav button{flex:1;max-width:240px}nav b{color:#ecb674;margin-right:6px}nav [aria-pressed=true] b{color:#14483e}
+#pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;position:relative;--split:50%}
+figure{min-width:0;border-radius:9px;overflow:hidden;background:#1f2c2f;margin:0}
+figcaption{padding:8px 12px;font-weight:600}figcaption a{font-size:14px;font-weight:400}figure:first-child figcaption{color:#ffcd91}
+.frame{display:block;aspect-ratio:1760/894;overflow:hidden;position:relative}
+img{position:absolute;top:0;left:0;width:100%;height:auto}
+#pair.wipe{display:block;max-width:1350px;touch-action:pan-y;cursor:ew-resize;margin:auto}
+.wipe figure:first-child{position:absolute;inset:0;z-index:1;clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+.wipe figcaption{display:none}.wipe .frame{pointer-events:none}
+.wipe:after{content:"";position:absolute;top:0;bottom:0;left:var(--split);width:2px;background:#fff8e9;z-index:2}
+#slide{display:flex;align-items:center;gap:12px;margin:12px auto;max-width:1350px;font-size:14px;color:#ffd199}#slide[hidden]{display:none}input{flex:1;min-width:40px;accent-color:#b9dfd3;height:32px}
+p{max-width:85ch;color:#ced9d3;margin:10px 0}#settings{color:#efbe86;font-size:14px}
+footer{margin-top:20px;border-top:1px solid #344c4c;padding-top:14px;color:#b6c3bd;font-size:14px}
+@media(max-width:740px) and (orientation:portrait){#pair{grid-template-columns:1fr}}
+@media(max-width:660px){nav,.line{gap:5px}button,select{font-size:14px;padding:6px 8px}nav button{font-size:13px;padding:5px 1px}nav b{display:block;margin:0}figcaption{font-size:14px;padding:6px 9px}header small{font-size:10px}}
+</style></head>
+<body>
+<header><small>BLENDER v14.0 &nbsp; / &nbsp; FURNITURE</small><a href="../v13/">Cameras</a></header>
+<h1>Covered terrace</h1>
+
+<div class="line"><select id="base" aria-label="Compare with"><option value="reference">Image Reference</option><option value="v13/a">Blender v13.0 A</option></select>
+<select id="area" aria-label="Detail"><option>Full view</option><option>Dining</option><option>Post base</option><option>Lounge</option><option>Braai</option><option>Canopy</option></select>
+<button id="wipe" aria-pressed="false">Wipe</button></div>
+<main id="pair">
+<figure><figcaption><span id="left"></span><a target="_blank" rel="noopener">Open image</a></figcaption><a class="frame" target="_blank" rel="noopener"><img alt=""></a></figure>
+<figure><figcaption><span id="right"></span><a target="_blank" rel="noopener">Open image</a></figcaption><a class="frame" target="_blank" rel="noopener"><img alt=""></a></figure>
+</main>
+<div id="slide" hidden><span></span><input type="range" min="0" max="100" value="50" aria-label="Reveal comparison"><span></span></div>
+<section aria-live="polite"><p id="settings"></p><p id="note"></p></section>
+<footer>The lawn chair overlaps the cooking area. Braai off in both Blender views. <a id="open">Open full render</a></footer>
+<script>
+const info={"result":["Camera A  ·  32.3 mm  ·  6 × 5 m terrace","The table moved 105 mm towards the lawn and 105 mm towards the sofa. The seated layout retains a 616 mm aisle. Select Blender v13.0 A and Dining, then drag the wipe to see the changes."]};
+const el=id=>document.getElementById(id),pair=el('pair'),slider=el('slide'),range=slider.querySelector('input')
+const boxes=[[1,0,0],[2.15,.035,.53],[4,.04,.75],[2.05,.39,.51],[2.12,.525,.35],[1.6,.16,.03]]
+let k='result'
+function update(){
+ const [scale,x,y]=boxes[el('area').selectedIndex],label=el('base').selectedOptions[0].text
+ 
+ document.querySelectorAll('figure').forEach((f,i)=>{
+ const src=i?k.toLowerCase()+'.webp':'../'+el('base').value+'.webp',name=i?'Blender v14.0':label
+ f.querySelector('span').textContent=name
+ slider.querySelectorAll('span')[i].textContent=i?'v14.0':label
+ f.querySelectorAll('a').forEach(a=>a.href=src)
+ const img=f.querySelector('img')
+ if(img.getAttribute('src')!==src)img.src=src
+ img.alt=name+' terrace view'
+ Object.assign(img.style,{width:scale*100+'%',left:-x*scale*100+'%',top:-y*scale*100+'%'})
+ })
+ el('open').href=k.toLowerCase()+'.webp'
+ el('settings').textContent=info[k][0]
+ el('note').textContent=info[k][1]
+}
+
+el('base').onchange=el('area').onchange=update
+el('wipe').onclick=()=>{const on=pair.classList.toggle('wipe');slider.hidden=!on;el('wipe').setAttribute('aria-pressed',on);pair.querySelectorAll('a').forEach(a=>a.tabIndex=on?-1:0)}
+range.oninput=()=>pair.style.setProperty('--split',range.value+'%')
+function drag(e){if(!pair.classList.contains('wipe')||!pair.hasPointerCapture(e.pointerId))return;let r=pair.getBoundingClientRect();range.value=100*(e.clientX-r.left)/r.width;range.oninput()}
+pair.onpointerdown=e=>{if(pair.classList.contains('wipe')){pair.setPointerCapture(e.pointerId);drag(e)}}
+pair.onpointermove=drag
+update()
+</script></body></html>
