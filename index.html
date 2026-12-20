@@ -10,28 +10,43 @@ button,select,a{font:inherit;color:#c7e2da}button,select{background:#1d2a2d;bord
 figure{margin:0;min-width:0;background:#1b292c;border-radius:10px;overflow:hidden}figcaption{padding:12px 14px;font-weight:600}figcaption a{font-size:14px;font-weight:400}figure:first-child a{color:#efbe86}
 .view{display:block;overflow:hidden;position:relative;aspect-ratio:1760/894}.view img{position:absolute;left:0;top:0;width:100%;height:auto}footer{margin-top:20px;padding-top:13px;border-top:1px solid #405252}
 #slider{display:none;align-items:center;gap:10px}input{flex:1;min-width:48px;accent-color:#fbd497}
-.wipe{display:block;position:relative}.wipe figure+figure{position:absolute;inset:0;clip-path:inset(0 0 0 var(--d))}.wipe figcaption{display:none}.wipe:after{content:"";width:2px;background:#f6d391;position:absolute;left:var(--d);top:0;bottom:0;pointer-events:none}
+.wipe{touch-action:pan-y;user-select:none;cursor:ew-resize;display:block;position:relative}.wipe a{pointer-events:none}.wipe figure+figure{position:absolute;inset:0;clip-path:inset(0 0 0 var(--d))}.wipe figcaption{display:none}.wipe:after{content:"";width:2px;background:#f6d391;position:absolute;left:var(--d);top:0;bottom:0;pointer-events:none}
 @media(max-width:760px){main{grid-template-columns:1fr}button,select{font-size:14px;padding:11px 10px}.row{gap:6px}nav{gap:8px}figcaption{padding:9px 11px;font-size:15px}p{font-size:14px}select{max-width:100%}#slider{font-size:13px}}
 </style>
 <small>ARCHITECTURE &nbsp; / &nbsp; DESIGN REVIEW</small>
 <header><h1>Covered terrace</h1><button onclick="location.reload()">Refresh</button></header>
 <div id="status"></div>
-<nav><div class="row" id="crops"></div><div class="row"><select id="scene" aria-label="Blender version and chair position"></select><button id="sw" aria-pressed="false">Slider</button></div></nav>
-<main id="pair" style="--d:50%"><figure><figcaption>Image Reference<a href="reference.webp">Open image</a></figcaption><a href="reference.webp" class="view"><img src="reference.webp" alt="Original concept"></a></figure>
+<nav><div class="row" id="crops"></div><div class="row"><select id="scene" aria-label="Blender version and chair position"></select><button id="sw" aria-pressed="false">Slider</button><button id="against" aria-pressed="false">Compare with v11</button></div></nav>
+<main id="pair" style="--d:50%"><figure><figcaption><span id="baseLabel">Image Reference</span><a href="reference.webp">Open image</a></figcaption><a href="reference.webp" class="view"><img src="reference.webp" alt="Original concept"></a></figure>
 <figure><figcaption><span id="label"></span><a id="open">Open image</a></figcaption><a id="view" class="view"><img id="render" alt="Blender render"></a></figure></main>
-<div id="slider">Reference<input type="range" min="0" max="100" value="50" aria-label="Image split" id="amount"><span id="version"></span></div>
+<div id="slider"><span id="left">Reference</span><input type="range" min="0" max="100" value="50" aria-label="Image split" id="amount"><span id="version"></span></div>
 <p id="note"></p>
 <div id="details"></div>
 <footer><small>BLENDER &nbsp; / &nbsp; STILL STUDY</small><span>Tap an image to inspect it at full size.</span></footer>
-<script src="data.js?v=three"></script>
+<script src="data.js?v=four"></script>
 <script>
 const el=id=>document.getElementById(id), sel=el('scene')
 const areas={'Full':[0,0,1760,894],'Post':[170,345,290,545],'Dining':[180,460,610,434],'Lounge':[710,510,805,374],'Braai':[1090,240,565,565],'Canopy':[80,36,1590,420]}
-let active='Full'
+const params=new URLSearchParams(location.search)
+ let active=Object.keys(areas).find(v=>v===params.get('focus'))||'Full',before=params.get('compare')==='v11'
 el('status').textContent=data.status
 for(const t of data.notes){const p=document.createElement('p');p.textContent=t;el('details').append(p)}
 data.scenes.forEach(([name,file])=>sel.add(new Option(name,file)))
-function update(){
+if(data.scenes.some(row=>row[1]===params.get('view')))sel.value=params.get('view')
+ el('against').onclick=()=>{before=!before;update()}
+ function update(){
+ const base=sel.value.startsWith('baseline')
+ const alt=before&&!base
+ el('against').disabled=base
+ el('against').style.display=base?'none':''
+ el('against').textContent=alt?'Compare with reference':'Compare with v11'
+ el('against').setAttribute('aria-pressed',alt)
+ const old=alt?(sel.value.endsWith('-lit')?'baseline-lit.webp':'baseline.webp'):'reference.webp'
+ el('baseLabel').textContent=alt?'Blender v11.0':'Image Reference'
+ el('left').textContent=alt?'v11.0':'Reference'
+ const img=document.querySelector('figure img')
+ img.src=old;img.alt=el('baseLabel').textContent
+ document.querySelectorAll('figure:first-child a').forEach(a=>a.href=old)
  const [x,y,w,h]=areas[active]
  const url=sel.value+'.webp'
  el('render').src=el('open').href=el('view').href=url
@@ -47,6 +62,14 @@ function update(){
 Object.keys(areas).forEach(k=>{let b=document.createElement('button');b.textContent=k;b.onclick=()=>{active=k;update()};el('crops').append(b)})
 sel.onchange=update
 el('sw').onclick=()=>{let on=el('pair').classList.toggle('wipe');el('slider').style.display=on?'flex':'none';el('sw').setAttribute('aria-pressed',on)}
-el('amount').oninput=e=>el('pair').style.setProperty('--d',e.target.value+'%')
+function scrub(e){
+ if(!el('pair').classList.contains('wipe')||!e.buttons)return
+ const rect=el('pair').getBoundingClientRect()
+ el('amount').value=100*(e.clientX-rect.left)/rect.width
+ el('pair').style.setProperty('--d',el('amount').value+'%')
+ }
+ el('pair').onpointerdown=e=>{if(el('pair').classList.contains('wipe')){el('pair').setPointerCapture(e.pointerId);scrub(e)}}
+ el('pair').onpointermove=scrub
+ el('amount').oninput=e=>el('pair').style.setProperty('--d',e.target.value+'%')
 update()
 </script></html>
