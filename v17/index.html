@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Camera alignment · Chair study</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:2000px;padding:clamp(10px,2vw,36px);background:#10191a;color:#fff6e7;font:16px/1.45 system-ui,sans-serif}
+header,nav,figcaption,footer,.line{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+a{color:#a9dacb;text-underline-offset:.25em}header a,footer a{font-size:14px}
+small{color:#eeb675;font-size:12px;letter-spacing:.16em}
+h1{font:normal clamp(29px,3vw,46px) Georgia,serif;margin:8px 0 14px}
+nav,.line{justify-content:flex-start;margin:10px 0}
+button,select{border:1px solid #455b5c;background:#1e2d30;border-radius:9px;color:#eeeae0;min-height:44px;cursor:pointer;font:inherit;padding:7px 13px}
+button[aria-pressed=true]{background:#b9dfd3;color:#142322;border-color:#b9dfd3}
+nav button{flex:1;max-width:240px}nav b{color:#ecb674;margin-right:6px}nav [aria-pressed=true] b{color:#14483e}
+#pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;position:relative;--split:50%}
+figure{min-width:0;border-radius:9px;overflow:hidden;background:#1f2c2f;margin:0}
+figcaption{padding:8px 12px;font-weight:600}figcaption a{font-size:14px;font-weight:400}figure:first-child figcaption{color:#ffcd91}
+.frame{display:block;aspect-ratio:1760/894;overflow:hidden;position:relative}
+img{position:absolute;top:0;left:0;width:100%;height:auto}
+#pair.wipe{display:block;max-width:1350px;touch-action:pan-y;cursor:ew-resize;margin:auto}
+.wipe figure:first-child{position:absolute;inset:0;z-index:1;clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+.wipe figcaption{display:none}.wipe .frame{pointer-events:none}
+.wipe:after{content:"";position:absolute;top:0;bottom:0;left:var(--split);width:2px;background:#fff8e9;z-index:2}
+#slide{display:flex;align-items:center;gap:12px;margin:12px auto;max-width:1350px;font-size:14px;color:#ffd199}#slide[hidden]{display:none}input{flex:1;min-width:40px;accent-color:#b9dfd3;height:32px}
+p{max-width:85ch;color:#ced9d3;margin:10px 0}#settings{color:#efbe86;font-size:14px}
+footer{margin-top:20px;border-top:1px solid #344c4c;padding-top:14px;color:#b6c3bd;font-size:14px}
+@media(max-width:740px) and (orientation:portrait){#pair{grid-template-columns:1fr}}
+@media(max-width:660px){nav,.line{gap:5px}button,select{font-size:14px;padding:6px 8px}nav button{font-size:13px;padding:5px 1px}nav b{display:block;margin:0}figcaption{font-size:14px;padding:6px 9px}header small{font-size:10px}}
+.outline{position:absolute;pointer-events:none;z-index:2}
+#legend{font-size:13px;color:#c2eaea}
+#legend strong{color:#ffc36a}
+</style></head>
+<body>
+<header><small>BLENDER v17.0 &nbsp; / &nbsp; CAMERA STUDY</small><a href="../v16/">v16 review</a></header>
+<h1>Camera alignment</h1>
+
+<nav><button id="focus" aria-pressed="true">Chair priority</button><button id="step" aria-pressed="false">Overall fit</button></nav><div class="line"><select id="base" aria-label="Compare with"><option value="reference">Image Reference</option><option value="v16/result">Blender v16.0</option></select>
+<select id="area" aria-label="Detail"><option>Full view</option><option>Dining</option><option>Sofa</option><option>Lounge</option><option>Both chairs</option><option>Canopy</option></select>
+<button id="wipe" aria-pressed="false">Wipe</button><button id="trace" aria-pressed="false">Outlines</button></div>
+<p id="legend" hidden>Chair envelopes in aqua · <strong>Log rack in gold</strong>. Dashed white shows the Image Reference on Blender views. Outlines approximate the outer shapes.</p>
+<main id="pair">
+<figure><figcaption><span id="left"></span><a target="_blank" rel="noopener">Open image</a></figcaption><a class="frame" target="_blank" rel="noopener"><img alt=""></a></figure>
+<figure><figcaption><span id="right"></span><a target="_blank" rel="noopener">Open image</a></figcaption><a class="frame" target="_blank" rel="noopener"><img alt=""></a></figure>
+</main>
+<div id="slide" hidden><span></span><input type="range" min="0" max="100" value="50" aria-label="Reveal comparison"><span></span></div>
+<section aria-live="polite"><p id="settings"></p><p id="note"></p></section>
+<footer>The lawn chair overlaps the cooking area. Braai off in all Blender views. <a href="https://mint.gg/free-3d-models/white-modern-sofa" target="_blank" rel="noopener">Sofa adapted from Mint · CC0</a> <a id="open">Open full render</a></footer>
+<script>
+const info={
+focus:['Chair priority  ·  32.8 mm  ·  48 samples','The lawn chair fits the reference better, but still covers too much of the log rack. The posts and openings move further from their targets.'],
+step:['Overall fit  ·  29.9 mm  ·  144 samples','Dining and sofa alignment improve. The foreground chair gets worse. Select Both chairs and use Wipe to compare.']}
+const el=id=>document.getElementById(id),pair=el('pair'),slider=el('slide'),range=slider.querySelector('input')
+const boxes=[[1,0,0],[2.15,.035,.53],[4,.40,.53],[2.05,.385,.512],[2.57,.526,.565],[1.6,.16,.03]]
+let k='focus'
+for(const id of ['focus','step'])el(id).onclick=()=>{
+ k=id
+ for(const b of ['focus','step'])el(b).setAttribute('aria-pressed',b===k)
+ update()
+}
+const hulls={"reference": ["1204,803 1207,684 1212,679 1289,639 1401,635 1420,639 1432,660 1426,817 1298,834", "994,545 1068,541 1135,577 1134,667 1026,667 984,633 984,570", "1305,562 1495,575 1495,693 1305,670"], "v16/result": ["1410,805 1247,816 1238,814 1138,777 1137,650 1138,646 1205,595 1359,599 1380,602 1405,630 1408,635", "1151,621 1151,734 1016,741 1008,740 946,716 947,594 950,587 967,566 1058,561 1097,567", "1443,589 1443,757 1259,710 1259,568"], "step": ["1410,624 1412,630 1411,794 1253,806 1245,804 1142,764 1143,639 1212,589 1364,592 1380,594 1386,597", "1150,609 1148,718 1018,726 1012,725 949,699 951,582 954,575 970,555 1057,550 1097,556", "1443,581 1440,745 1252,694 1254,557"], "focus": ["1431,797 1271,809 1264,808 1168,769 1168,645 1169,642 1235,593 1385,597 1405,601 1428,628 1431,633", "1182,612 1180,723 1048,731 1041,730 980,704 981,584 985,577 1001,557 1024,554 1092,551 1129,558", "1466,586 1464,749 1286,698 1288,560"]}
+let trace=false
+el('trace').onclick=()=>{
+ trace=!trace
+ el('trace').setAttribute('aria-pressed',trace)
+ el('legend').hidden=!trace
+ if(trace&&el('area').selectedIndex===0)el('area').selectedIndex=4
+ update()
+}
+function update(){
+ const [scale,x,y]=boxes[el('area').selectedIndex],label=el('base').selectedOptions[0].text
+ 
+ document.querySelectorAll('figure').forEach((f,i)=>{
+ const src=i?k.toLowerCase()+'.webp':'../'+el('base').value+'.webp',name=i?'v17 · '+el(k).textContent:label
+ f.querySelector('span').textContent=name
+ slider.querySelectorAll('span')[i].textContent=i?'v17.0':label
+ f.querySelectorAll('a').forEach(a=>a.href=src)
+ const img=f.querySelector('img')
+ if(img.getAttribute('src')!==src)img.src=src
+ img.alt=name+' terrace view'
+ const frame=img.parentElement
+ frame.querySelector('.outline')?.remove()
+ if(trace){
+ const key=i?k:el('base').value
+ const draw=(name,dash)=>hulls[name].map((p,j)=>'<polygon points="'+p+'" stroke="'+(dash?'white':j===2?'#ffbd49':'#3dffeb')+'" stroke-width="3" fill="none" '+(dash?'stroke-dasharray="7 6"':'')+'/>').join('')
+ frame.insertAdjacentHTML('beforeend','<svg aria-hidden="true" class="outline" viewBox="0 0 1760 894" style="width:'+scale*100+'%;left:'+(-x*scale*100)+'%;top:'+(-y*scale*100)+'%">'+draw(key,false)+(key==='reference'?'':draw('reference',true))+'</svg>')
+ }
+ Object.assign(img.style,{width:scale*100+'%',left:-x*scale*100+'%',top:-y*scale*100+'%'})
+ })
+ el('open').href=k.toLowerCase()+'.webp'
+ el('settings').textContent=info[k][0]
+ el('note').textContent=info[k][1]
+}
+
+el('base').onchange=el('area').onchange=update
+el('wipe').onclick=()=>{const on=pair.classList.toggle('wipe');slider.hidden=!on;el('wipe').setAttribute('aria-pressed',on);pair.querySelectorAll('a').forEach(a=>a.tabIndex=on?-1:0)}
+range.oninput=()=>pair.style.setProperty('--split',range.value+'%')
+function drag(e){if(!pair.classList.contains('wipe')||!pair.hasPointerCapture(e.pointerId))return;let r=pair.getBoundingClientRect();range.value=100*(e.clientX-r.left)/r.width;range.oninput()}
+pair.onpointerdown=e=>{if(pair.classList.contains('wipe')){pair.setPointerCapture(e.pointerId);drag(e)}}
+pair.onpointermove=drag
+update()
+</script></body></html>
+
+
+
